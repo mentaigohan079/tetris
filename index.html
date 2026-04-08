@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<!-- Created with https://packager.turbowarp.org/ -->
+<html>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <!-- We only include this to explicitly loosen the CSP of various packager environments. It does not provide any security. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src * 'self' 'unsafe-inline' 'unsafe-eval' data: blob:">
+  <title>2block tetris</title>
+  <style>
+    body {
+      color: #ffffff;
+      font-family: sans-serif;
+      overflow: hidden;
+      margin: 0;
+      padding: 0;
+    }
+    :root, body.is-fullscreen {
+      background-color: #000000;
+    }
+    [hidden] {
+      display: none !important;
+    }
+    h1 {
+      font-weight: normal;
+    }
+    a {
+      color: inherit;
+      text-decoration: underline;
+      cursor: pointer;
+    }
+
+    #app, #loading, #error, #launch {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+    }
+    .screen {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      cursor: default;
+      user-select: none;
+      -webkit-user-select: none;
+      background-color: #000000;
+    }
+    #launch {
+      background-color: rgba(0, 0, 0, 0.7);
+      cursor: pointer;
+    }
+    .green-flag {
+      width: 80px;
+      height: 80px;
+      padding: 16px;
+      border-radius: 100%;
+      background: rgba(255, 255, 255, 0.75);
+      border: 3px solid hsla(0, 100%, 100%, 1);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      box-sizing: border-box;
+    }
+    #loading {
+      
+    }
+    .progress-bar-outer {
+      border: 1px solid currentColor;
+      height: 10px;
+      width: 200px;
+      max-width: 200px;
+    }
+    .progress-bar-inner {
+      height: 100%;
+      width: 0;
+      background-color: currentColor;
+    }
+    .loading-text, noscript {
+      font-weight: normal;
+      font-size: 36px;
+      margin: 0 0 16px;
+    }
+    .loading-image {
+      margin: 0 0 16px;
+    }
+    #error-message, #error-stack {
+      font-family: monospace;
+      max-width: 600px;
+      white-space: pre-wrap;
+      user-select: text;
+      -webkit-user-select: text;
+    }
+    #error-stack {
+      text-align: left;
+      max-height: 200px;
+      overflow: auto;
+    }
+    .control-button {
+      width: 2rem;
+      height: 2rem;
+      padding: 0.375rem;
+      margin-top: 0.5rem;
+      margin-bottom: 0.5rem;
+      user-select: none;
+      -webkit-user-select: none;
+      cursor: pointer;
+      border: 0;
+      border-radius: 4px;
+    }
+    .control-button-highlight:hover {
+      background: #ff4c4c26;
+    }
+    .control-button-highlight.active {
+      background: #ff4c4c59;
+    }
+    .fullscreen-button {
+      background: white;
+    }
+    .standalone-fullscreen-button {
+      position: absolute;
+      top: 0;
+      right: 0;
+      background-color: rgba(0, 0, 0, 0.5);
+      border-radius: 0 0 0 4px;
+      padding: 4px;
+      cursor: pointer;
+    }
+    .sc-canvas {
+      cursor: auto;
+    }
+    .sc-monitor-root[data-opcode^="data_"] .sc-monitor-value-color {
+      background-color: #ff8c1a;
+    }
+    .sc-monitor-row-value-outer {
+      background-color: #fc662c;
+    }
+    .sc-monitor-row-value-editing .sc-monitor-row-value-outer {
+      background-color: #e25b27;
+    }
+    
+  </style>
+  <meta name="theme-color" content="#000000">
+  <link rel="icon" href="data:image/png;base64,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">
+</head>
+<body>
+  <div id="app"></div>
+
+  <div id="launch" class="screen" hidden title="Click to start">
+    <div class="green-flag">
+      <svg viewBox="0 0 16.63 17.5" width="42" height="44">
+        <defs><style>.cls-1,.cls-2{fill:#4cbf56;stroke:#45993d;stroke-linecap:round;stroke-linejoin:round;}.cls-2{stroke-width:1.5px;}</style></defs>
+        <path class="cls-1" d="M.75,2A6.44,6.44,0,0,1,8.44,2h0a6.44,6.44,0,0,0,7.69,0V12.4a6.44,6.44,0,0,1-7.69,0h0a6.44,6.44,0,0,0-7.69,0"/>
+        <line class="cls-2" x1="0.75" y1="16.75" x2="0.75" y2="0.75"/>
+      </svg>
+    </div>
+  </div>
+
+  <div id="loading" class="screen">
+    <noscript>Enable JavaScript</noscript>
+    
+    
+    <div class="progress-bar-outer"><div class="progress-bar-inner" id="loading-inner"></div></div>
+  </div>
+
+  <div id="error" class="screen" hidden>
+    <h1>Error</h1>
+    <details>
+      <summary id="error-message"></summary>
+      <p id="error-stack"></p>
+    </details>
+  </div>
+
+  <script src="script.js"></script>
+  <script>
+    const appElement = document.getElementById('app');
+    const launchScreen = document.getElementById('launch');
+    const loadingScreen = document.getElementById('loading');
+    const loadingInner = document.getElementById('loading-inner');
+    const errorScreen = document.getElementById('error');
+    const errorScreenMessage = document.getElementById('error-message');
+    const errorScreenStack = document.getElementById('error-stack');
+
+    const handleError = (error) => {
+      console.error(error);
+      if (!errorScreen.hidden) return;
+      errorScreen.hidden = false;
+      errorScreenMessage.textContent = '' + error;
+      let debug = error && error.stack || 'no stack';
+      debug += '\nUser agent: ' + navigator.userAgent;
+      errorScreenStack.textContent = debug;
+    };
+    const setProgress = (progress) => {
+      if (loadingInner) loadingInner.style.width = progress * 100 + '%';
+    };
+    const interpolate = (a, b, t) => a + t * (b - a);
+
+    try {
+      setProgress(0.1);
+
+      const scaffolding = new Scaffolding.Scaffolding();
+      scaffolding.width = 480;
+      scaffolding.height = 360;
+      scaffolding.resizeMode = "preserve-ratio";
+      scaffolding.editableLists = false;
+      scaffolding.usePackagedRuntime = true;
+      scaffolding.setup();
+      scaffolding.appendTo(appElement);
+
+      const vm = scaffolding.vm;
+      window.scaffolding = scaffolding;
+      window.vm = scaffolding.vm;
+      window.Scratch = {
+        vm,
+        renderer: vm.renderer,
+        audioEngine: vm.runtime.audioEngine,
+        bitmapAdapter: vm.runtime.v2BitmapAdapter,
+        videoProvider: vm.runtime.ioDevices.video.provider
+      };
+
+      scaffolding.setUsername("mentaigohan079".replace(/#/g, () => Math.floor(Math.random() * 10)));
+      scaffolding.setAccentColor("#ff4c4c");
+
+      try {
+        scaffolding.addCloudProvider(new Scaffolding.Cloud.WebSocketProvider(["wss://clouddata.turbowarp.org","wss://clouddata.turbowarp.xyz"], "p4-@2block tetris.sb3"));
+      } catch (error) {
+        console.error(error);
+      }
+
+      const greenFlagButton = document.createElement('img');
+      greenFlagButton.src = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16.63 17.5"><path d="M.75 2a6.44 6.44 0 017.69 0h0a6.44 6.44 0 007.69 0v10.4a6.44 6.44 0 01-7.69 0h0a6.44 6.44 0 00-7.69 0" fill="#4cbf56" stroke="#45993d" stroke-linecap="round" stroke-linejoin="round"/><path stroke-width="1.5" fill="#4cbf56" stroke="#45993d" stroke-linecap="round" stroke-linejoin="round" d="M.75 16.75v-16"/></svg>');
+      greenFlagButton.className = 'control-button control-button-highlight green-flag-button';
+      greenFlagButton.draggable = false;
+      greenFlagButton.addEventListener('click', () => {
+        scaffolding.greenFlag();
+      });
+      scaffolding.addEventListener('PROJECT_RUN_START', () => {
+        greenFlagButton.classList.add('active');
+      });
+      scaffolding.addEventListener('PROJECT_RUN_STOP', () => {
+        greenFlagButton.classList.remove('active');
+      });
+      scaffolding.addControlButton({
+        element: greenFlagButton,
+        where: 'top-left'
+      });
+
+      const pauseButton = document.createElement('img');
+      pauseButton.className = 'control-button control-button-highlight pause-button';
+      pauseButton.draggable = false;
+      let isPaused = false;
+      pauseButton.addEventListener('click', () => {
+        vm.setPaused(!isPaused);
+      });
+      const updatePause = () => {
+        if (isPaused) {
+          pauseButton.src = 'data:image/svg+xml,' + encodeURIComponent('<svg width="16" height="16" viewBox="0 0 4.2333332 4.2333335" xmlns="http://www.w3.org/2000/svg"><path d="m3.95163484 2.02835365-1.66643921.9621191-1.66643913.96211911V.10411543l1.66643922.9621191z" fill="#ffae00"/></svg>');
+        } else {
+          pauseButton.src = 'data:image/svg+xml,' + encodeURIComponent('<svg width="16" height="16" viewBox="0 0 4.2333332 4.2333335" xmlns="http://www.w3.org/2000/svg"><g fill="#ffae00"><path d="M.389.19239126h1.2631972v3.8485508H.389zM2.5810001.19239126h1.2631972v3.8485508H2.5810001z"/></g></svg>');
+        }
+      };
+      vm.runtime.on('RUNTIME_PAUSED', () => {
+        isPaused = true;
+        updatePause();
+      });
+      vm.runtime.on('RUNTIME_UNPAUSED', () => {
+        isPaused = false;
+        updatePause();
+      });
+      updatePause();
+      scaffolding.addControlButton({
+        element: pauseButton,
+        where: 'top-left'
+      });
+
+      const stopAllButton = document.createElement('img');
+      stopAllButton.src = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 14 14"><path fill="#ec5959" stroke="#b84848" stroke-linecap="round" stroke-linejoin="round" stroke-miterlimit="10" d="M4.3.5h5.4l3.8 3.8v5.4l-3.8 3.8H4.3L.5 9.7V4.3z"/></svg>');
+      stopAllButton.className = 'control-button control-button-highlight stop-all-button';
+      stopAllButton.draggable = false;
+      stopAllButton.addEventListener('click', () => {
+        scaffolding.stopAll();
+      });
+      scaffolding.addControlButton({
+        element: stopAllButton,
+        where: 'top-left'
+      });
+
+      vm.setTurboMode(false);
+      if (vm.setInterpolation) vm.setInterpolation(false);
+      if (vm.setFramerate) vm.setFramerate(30);
+      if (vm.renderer.setUseHighQualityRender) vm.renderer.setUseHighQualityRender(false);
+      if (vm.setRuntimeOptions) vm.setRuntimeOptions({
+        fencing: true,
+        miscLimits: true,
+        maxClones: 300,
+      });
+      if (vm.setCompilerOptions) vm.setCompilerOptions({
+        enabled: true,
+        warpTimer: false
+      });
+      if (vm.renderer.setMaxTextureDimension) vm.renderer.setMaxTextureDimension(2048);
+
+      // enforcePrivacy threat model only makes sense in the editor
+      if (vm.runtime.setEnforcePrivacy) vm.runtime.setEnforcePrivacy(false);
+
+      if (typeof ScaffoldingAddons !== 'undefined') {
+        ScaffoldingAddons.run(scaffolding, {"gamepad":false,"pointerlock":false,"specialCloudBehaviors":false,"unsafeCloudBehaviors":false,"pause":true});
+      }
+
+      scaffolding.setExtensionSecurityManager({
+        getSandboxMode: () => 'unsandboxed',
+        canLoadExtensionFromProject: () => true
+      });
+      for (const extension of ["data:application/javascript,%2F%2F%20Tetris%20extension%20for%20TurboWarp%20(unsandboxed%20recommended)%0A(function%20(Scratch)%20%7B%0A%20%20'use%20strict'%3B%0A%0A%20%20if%20(!Scratch.extensions.unsandboxed)%20%7B%0A%20%20%20%20throw%20new%20Error('Error')%3B%0A%20%20%7D%0A%0A%20%20class%20TetrisExtension%20%7B%0A%20%20%20%20constructor()%20%7B%0A%20%20%20%20%20%20this.cols%20%3D%2010%3B%0A%20%20%20%20%20%20this.rows%20%3D%2020%3B%0A%20%20%20%20%20%20this.blockSize%20%3D%2024%3B%20%2F%2F%201%E3%83%9E%E3%82%B9%E3%81%AE%E3%83%94%E3%82%AF%E3%82%BB%E3%83%AB%E3%82%B5%E3%82%A4%E3%82%BA%0A%0A%20%20%20%20%20%20this.canvas%20%3D%20null%3B%0A%20%20%20%20%20%20this.ctx%20%3D%20null%3B%0A%0A%20%20%20%20%20%20this.board%20%3D%20%5B%5D%3B%0A%20%20%20%20%20%20this.current%20%3D%20null%3B%0A%20%20%20%20%20%20this.currentX%20%3D%200%3B%0A%20%20%20%20%20%20this.currentY%20%3D%200%3B%0A%20%20%20%20%20%20this.gameOver%20%3D%20false%3B%0A%20%20%20%20%20%20this.loopId%20%3D%20null%3B%0A%0A%20%20%20%20%20%20%2F%2F%20minodata%0A%20%20%20%20%20%20this.shapes%20%3D%20%5B%0A%20%20%20%20%20%20%20%20%2F%2F%20I%0A%20%20%20%20%20%20%20%20%5B%5B1%2C%201%2C%201%2C%201%5D%5D%2C%0A%20%20%20%20%20%20%20%20%2F%2F%20O%0A%20%20%20%20%20%20%20%20%5B%0A%20%20%20%20%20%20%20%20%20%20%5B1%2C%201%5D%2C%0A%20%20%20%20%20%20%20%20%20%20%5B1%2C%201%5D%0A%20%20%20%20%20%20%20%20%5D%2C%0A%20%20%20%20%20%20%20%20%2F%2F%20T%0A%20%20%20%20%20%20%20%20%5B%0A%20%20%20%20%20%20%20%20%20%20%5B0%2C%201%2C%200%5D%2C%0A%20%20%20%20%20%20%20%20%20%20%5B1%2C%201%2C%201%5D%0A%20%20%20%20%20%20%20%20%5D%2C%0A%20%20%20%20%20%20%20%20%2F%2F%20S%0A%20%20%20%20%20%20%20%20%5B%0A%20%20%20%20%20%20%20%20%20%20%5B0%2C%201%2C%201%5D%2C%0A%20%20%20%20%20%20%20%20%20%20%5B1%2C%201%2C%200%5D%0A%20%20%20%20%20%20%20%20%5D%2C%0A%20%20%20%20%20%20%20%20%2F%2F%20Z%0A%20%20%20%20%20%20%20%20%5B%0A%20%20%20%20%20%20%20%20%20%20%5B1%2C%201%2C%200%5D%2C%0A%20%20%20%20%20%20%20%20%20%20%5B0%2C%201%2C%201%5D%0A%20%20%20%20%20%20%20%20%5D%2C%0A%20%20%20%20%20%20%20%20%2F%2F%20J%0A%20%20%20%20%20%20%20%20%5B%0A%20%20%20%20%20%20%20%20%20%20%5B1%2C%200%2C%200%5D%2C%0A%20%20%20%20%20%20%20%20%20%20%5B1%2C%201%2C%201%5D%0A%20%20%20%20%20%20%20%20%5D%2C%0A%20%20%20%20%20%20%20%20%2F%2F%20L%0A%20%20%20%20%20%20%20%20%5B%0A%20%20%20%20%20%20%20%20%20%20%5B0%2C%200%2C%201%5D%2C%0A%20%20%20%20%20%20%20%20%20%20%5B1%2C%201%2C%201%5D%0A%20%20%20%20%20%20%20%20%5D%0A%20%20%20%20%20%20%5D%3B%0A%0A%20%20%20%20%20%20%2F%2F%20minocolor%0A%20%20%20%20%20%20this.colors%20%3D%20%5B%0A%20%20%20%20%20%20%20%20'%2300FFFF'%2C%20%2F%2F%20I%0A%20%20%20%20%20%20%20%20'%23FFFF00'%2C%20%2F%2F%20O%0A%20%20%20%20%20%20%20%20'%23800080'%2C%20%2F%2F%20T%0A%20%20%20%20%20%20%20%20'%2300FF00'%2C%20%2F%2F%20S%0A%20%20%20%20%20%20%20%20'%23FF0000'%2C%20%2F%2F%20Z%0A%20%20%20%20%20%20%20%20'%230000FF'%2C%20%2F%2F%20J%0A%20%20%20%20%20%20%20%20'%23FFA500'%20%20%2F%2F%20L%0A%20%20%20%20%20%20%5D%3B%0A%0A%20%20%20%20%20%20this.keyHandler%20%3D%20this.handleKey.bind(this)%3B%0A%20%20%20%20%7D%0A%0A%20%20%20%20getInfo()%20%7B%0A%20%20%20%20%20%20return%20%7B%0A%20%20%20%20%20%20%20%20id%3A%20'tetris100penlike'%2C%0A%20%20%20%20%20%20%20%20name%3A%20'Tetris'%2C%0A%20%20%20%20%20%20%20%20blocks%3A%20%5B%0A%20%20%20%20%20%20%20%20%20%20%7B%0A%20%20%20%20%20%20%20%20%20%20%20%20opcode%3A%20'start'%2C%0A%20%20%20%20%20%20%20%20%20%20%20%20blockType%3A%20Scratch.BlockType.COMMAND%2C%0A%20%20%20%20%20%20%20%20%20%20%20%20text%3A%20'Tetris%20update'%0A%20%20%20%20%20%20%20%20%20%20%7D%0A%20%20%20%20%20%20%20%20%5D%0A%20%20%20%20%20%20%7D%3B%0A%20%20%20%20%7D%0A%0A%20%20%20%20%2F%2F%20block%0A%20%20%20%20start()%20%7B%0A%20%20%20%20%20%20if%20(!this.canvas)%20%7B%0A%20%20%20%20%20%20%20%20this.setupCanvas()%3B%0A%20%20%20%20%20%20%20%20this.initBoard()%3B%0A%20%20%20%20%20%20%20%20this.spawnPiece()%3B%0A%20%20%20%20%20%20%20%20window.addEventListener('keydown'%2C%20this.keyHandler)%3B%0A%20%20%20%20%20%20%20%20this.gameOver%20%3D%20false%3B%0A%20%20%20%20%20%20%20%20this.loopId%20%3D%20setInterval(()%20%3D%3E%20this.gameLoop()%2C%20200)%3B%0A%20%20%20%20%20%20%7D%0A%20%20%20%20%7D%0A%0A%20%20%20%20%2F%2F%20%E3%82%AD%E3%83%A3%E3%83%B3%E3%83%90%E3%82%B9%0A%20%20%20%20setupCanvas()%20%7B%0A%20%20%20%20%20%20const%20stage%20%3D%20document.querySelector('canvas')%3B%0A%20%20%20%20%20%20const%20rect%20%3D%20stage.getBoundingClientRect()%3B%0A%0A%20%20%20%20%20%20const%20canvas%20%3D%20document.createElement('canvas')%3B%0A%20%20%20%20%20%20canvas.width%20%3D%20this.cols%20*%20this.blockSize%20%2B%202%3B%0A%20%20%20%20%20%20canvas.height%20%3D%20this.rows%20*%20this.blockSize%20%2B%202%3B%0A%20%20%20%20%20%20canvas.style.position%20%3D%20'absolute'%3B%0A%20%20%20%20%20%20canvas.style.left%20%3D%20rect.left%20%2B%20'px'%3B%0A%20%20%20%20%20%20canvas.style.top%20%3D%20rect.top%20%2B%20'px'%3B%0A%20%20%20%20%20%20canvas.style.pointerEvents%20%3D%20'none'%3B%0A%20%20%20%20%20%20canvas.style.zIndex%20%3D%20999%3B%0A%0A%20%20%20%20%20%20document.body.appendChild(canvas)%3B%0A%20%20%20%20%20%20this.canvas%20%3D%20canvas%3B%0A%20%20%20%20%20%20this.ctx%20%3D%20canvas.getContext('2d')%3B%0A%20%20%20%20%7D%0A%0A%20%20%20%20initBoard()%20%7B%0A%20%20%20%20%20%20this.board%20%3D%20%5B%5D%3B%0A%20%20%20%20%20%20for%20(let%20y%20%3D%200%3B%20y%20%3C%20this.rows%3B%20y%2B%2B)%20%7B%0A%20%20%20%20%20%20%20%20const%20row%20%3D%20%5B%5D%3B%0A%20%20%20%20%20%20%20%20for%20(let%20x%20%3D%200%3B%20x%20%3C%20this.cols%3B%20x%2B%2B)%20%7B%0A%20%20%20%20%20%20%20%20%20%20row.push(null)%3B%0A%20%20%20%20%20%20%20%20%7D%0A%20%20%20%20%20%20%20%20this.board.push(row)%3B%0A%20%20%20%20%20%20%7D%0A%20%20%20%20%7D%0A%0A%20%20%20%20spawnPiece()%20%7B%0A%20%20%20%20%20%20const%20idx%20%3D%20Math.floor(Math.random()%20*%20this.shapes.length)%3B%0A%20%20%20%20%20%20this.current%20%3D%20%7B%0A%20%20%20%20%20%20%20%20shape%3A%20this.shapes%5Bidx%5D%2C%0A%20%20%20%20%20%20%20%20color%3A%20this.colors%5Bidx%5D%0A%20%20%20%20%20%20%7D%3B%0A%20%20%20%20%20%20this.currentX%20%3D%20Math.floor(this.cols%20%2F%202)%20-%20Math.floor(this.current.shape%5B0%5D.length%20%2F%202)%3B%0A%20%20%20%20%20%20this.currentY%20%3D%200%3B%0A%0A%20%20%20%20%20%20if%20(this.collides(this.currentX%2C%20this.currentY%2C%20this.current.shape))%20%7B%0A%20%20%20%20%20%20%20%20this.gameOver%20%3D%20true%3B%0A%20%20%20%20%20%20%7D%0A%20%20%20%20%7D%0A%0A%20%20%20%20rotate(shape)%20%7B%0A%20%20%20%20%20%20const%20h%20%3D%20shape.length%3B%0A%20%20%20%20%20%20const%20w%20%3D%20shape%5B0%5D.length%3B%0A%20%20%20%20%20%20const%20res%20%3D%20%5B%5D%3B%0A%20%20%20%20%20%20for%20(let%20x%20%3D%200%3B%20x%20%3C%20w%3B%20x%2B%2B)%20%7B%0A%20%20%20%20%20%20%20%20const%20row%20%3D%20%5B%5D%3B%0A%20%20%20%20%20%20%20%20for%20(let%20y%20%3D%20h%20-%201%3B%20y%20%3E%3D%200%3B%20y--)%20%7B%0A%20%20%20%20%20%20%20%20%20%20row.push(shape%5By%5D%5Bx%5D)%3B%0A%20%20%20%20%20%20%20%20%7D%0A%20%20%20%20%20%20%20%20res.push(row)%3B%0A%20%20%20%20%20%20%7D%0A%20%20%20%20%20%20return%20res%3B%0A%20%20%20%20%7D%0A%0A%20%20%20%20collides(nx%2C%20ny%2C%20shape)%20%7B%0A%20%20%20%20%20%20for%20(let%20y%20%3D%200%3B%20y%20%3C%20shape.length%3B%20y%2B%2B)%20%7B%0A%20%20%20%20%20%20%20%20for%20(let%20x%20%3D%200%3B%20x%20%3C%20shape%5By%5D.length%3B%20x%2B%2B)%20%7B%0A%20%20%20%20%20%20%20%20%20%20if%20(!shape%5By%5D%5Bx%5D)%20continue%3B%0A%20%20%20%20%20%20%20%20%20%20const%20bx%20%3D%20nx%20%2B%20x%3B%0A%20%20%20%20%20%20%20%20%20%20const%20by%20%3D%20ny%20%2B%20y%3B%0A%20%20%20%20%20%20%20%20%20%20if%20(bx%20%3C%200%20%7C%7C%20bx%20%3E%3D%20this.cols%20%7C%7C%20by%20%3E%3D%20this.rows)%20return%20true%3B%0A%20%20%20%20%20%20%20%20%20%20if%20(by%20%3E%3D%200%20%26%26%20this.board%5Bby%5D%5Bbx%5D)%20return%20true%3B%0A%20%20%20%20%20%20%20%20%7D%0A%20%20%20%20%20%20%7D%0A%20%20%20%20%20%20return%20false%3B%0A%20%20%20%20%7D%0A%0A%20%20%20%20mergePiece()%20%7B%0A%20%20%20%20%20%20const%20shape%20%3D%20this.current.shape%3B%0A%20%20%20%20%20%20for%20(let%20y%20%3D%200%3B%20y%20%3C%20shape.length%3B%20y%2B%2B)%20%7B%0A%20%20%20%20%20%20%20%20for%20(let%20x%20%3D%200%3B%20x%20%3C%20shape%5By%5D.length%3B%20x%2B%2B)%20%7B%0A%20%20%20%20%20%20%20%20%20%20if%20(!shape%5By%5D%5Bx%5D)%20continue%3B%0A%20%20%20%20%20%20%20%20%20%20const%20bx%20%3D%20this.currentX%20%2B%20x%3B%0A%20%20%20%20%20%20%20%20%20%20const%20by%20%3D%20this.currentY%20%2B%20y%3B%0A%20%20%20%20%20%20%20%20%20%20if%20(by%20%3E%3D%200%20%26%26%20by%20%3C%20this.rows%20%26%26%20bx%20%3E%3D%200%20%26%26%20bx%20%3C%20this.cols)%20%7B%0A%20%20%20%20%20%20%20%20%20%20%20%20this.board%5Bby%5D%5Bbx%5D%20%3D%20this.current.color%3B%0A%20%20%20%20%20%20%20%20%20%20%7D%0A%20%20%20%20%20%20%20%20%7D%0A%20%20%20%20%20%20%7D%0A%20%20%20%20%7D%0A%0A%20%20%20%20clearLines()%20%7B%0A%20%20%20%20%20%20let%20newBoard%20%3D%20%5B%5D%3B%0A%20%20%20%20%20%20let%20cleared%20%3D%200%3B%0A%20%20%20%20%20%20for%20(let%20y%20%3D%200%3B%20y%20%3C%20this.rows%3B%20y%2B%2B)%20%7B%0A%20%20%20%20%20%20%20%20if%20(this.board%5By%5D.every(cell%20%3D%3E%20cell%20!%3D%3D%20null))%20%7B%0A%20%20%20%20%20%20%20%20%20%20cleared%2B%2B%3B%0A%20%20%20%20%20%20%20%20%7D%20else%20%7B%0A%20%20%20%20%20%20%20%20%20%20newBoard.push(this.board%5By%5D)%3B%0A%20%20%20%20%20%20%20%20%7D%0A%20%20%20%20%20%20%7D%0A%20%20%20%20%20%20while%20(newBoard.length%20%3C%20this.rows)%20%7B%0A%20%20%20%20%20%20%20%20const%20row%20%3D%20%5B%5D%3B%0A%20%20%20%20%20%20%20%20for%20(let%20x%20%3D%200%3B%20x%20%3C%20this.cols%3B%20x%2B%2B)%20row.push(null)%3B%0A%20%20%20%20%20%20%20%20newBoard.unshift(row)%3B%0A%20%20%20%20%20%20%7D%0A%20%20%20%20%20%20this.board%20%3D%20newBoard%3B%0A%20%20%20%20%7D%0A%0A%20%20%20%20handleKey(e)%20%7B%0A%20%20%20%20%20%20if%20(this.gameOver)%20return%3B%0A%20%20%20%20%20%20if%20(!this.current)%20return%3B%0A%0A%20%20%20%20%20%20if%20(e.key%20%3D%3D%3D%20'ArrowLeft')%20%7B%0A%20%20%20%20%20%20%20%20const%20nx%20%3D%20this.currentX%20-%201%3B%0A%20%20%20%20%20%20%20%20if%20(!this.collides(nx%2C%20this.currentY%2C%20this.current.shape))%20%7B%0A%20%20%20%20%20%20%20%20%20%20this.currentX%20%3D%20nx%3B%0A%20%20%20%20%20%20%20%20%20%20this.draw()%3B%0A%20%20%20%20%20%20%20%20%7D%0A%20%20%20%20%20%20%7D%20else%20if%20(e.key%20%3D%3D%3D%20'ArrowRight')%20%7B%0A%20%20%20%20%20%20%20%20const%20nx%20%3D%20this.currentX%20%2B%201%3B%0A%20%20%20%20%20%20%20%20if%20(!this.collides(nx%2C%20this.currentY%2C%20this.current.shape))%20%7B%0A%20%20%20%20%20%20%20%20%20%20this.currentX%20%3D%20nx%3B%0A%20%20%20%20%20%20%20%20%20%20this.draw()%3B%0A%20%20%20%20%20%20%20%20%7D%0A%20%20%20%20%20%20%7D%20else%20if%20(e.key%20%3D%3D%3D%20'ArrowDown')%20%7B%0A%20%20%20%20%20%20%20%20const%20ny%20%3D%20this.currentY%20%2B%201%3B%0A%20%20%20%20%20%20%20%20if%20(!this.collides(this.currentX%2C%20ny%2C%20this.current.shape))%20%7B%0A%20%20%20%20%20%20%20%20%20%20this.currentY%20%3D%20ny%3B%0A%20%20%20%20%20%20%20%20%20%20this.draw()%3B%0A%20%20%20%20%20%20%20%20%7D%0A%20%20%20%20%20%20%7D%20else%20if%20(e.key%20%3D%3D%3D%20'ArrowUp')%20%7B%0A%20%20%20%20%20%20%20%20const%20rotated%20%3D%20this.rotate(this.current.shape)%3B%0A%20%20%20%20%20%20%20%20if%20(!this.collides(this.currentX%2C%20this.currentY%2C%20rotated))%20%7B%0A%20%20%20%20%20%20%20%20%20%20this.current.shape%20%3D%20rotated%3B%0A%20%20%20%20%20%20%20%20%20%20this.draw()%3B%0A%20%20%20%20%20%20%20%20%7D%0A%20%20%20%20%20%20%7D%0A%20%20%20%20%7D%0A%0A%20%20%20%20gameLoop()%20%7B%0A%20%20%20%20%20%20if%20(this.gameOver)%20%7B%0A%20%20%20%20%20%20%20%20this.drawGameOver()%3B%0A%20%20%20%20%20%20%20%20clearInterval(this.loopId)%3B%0A%20%20%20%20%20%20%20%20window.removeEventListener('keydown'%2C%20this.keyHandler)%3B%0A%20%20%20%20%20%20%20%20return%3B%0A%20%20%20%20%20%20%7D%0A%0A%20%20%20%20%20%20const%20ny%20%3D%20this.currentY%20%2B%201%3B%0A%20%20%20%20%20%20if%20(!this.collides(this.currentX%2C%20ny%2C%20this.current.shape))%20%7B%0A%20%20%20%20%20%20%20%20this.currentY%20%3D%20ny%3B%0A%20%20%20%20%20%20%7D%20else%20%7B%0A%20%20%20%20%20%20%20%20this.mergePiece()%3B%0A%20%20%20%20%20%20%20%20this.clearLines()%3B%0A%20%20%20%20%20%20%20%20this.spawnPiece()%3B%0A%20%20%20%20%20%20%7D%0A%20%20%20%20%20%20this.draw()%3B%0A%20%20%20%20%7D%0A%0A%20%20%20%20draw()%20%7B%0A%20%20%20%20%20%20const%20ctx%20%3D%20this.ctx%3B%0A%20%20%20%20%20%20if%20(!ctx)%20return%3B%0A%0A%20%20%20%20%20%20ctx.clearRect(0%2C%200%2C%20this.canvas.width%2C%20this.canvas.height)%3B%0A%0A%20%20%20%20%20%20%2F%2F%20%E5%A4%96%E6%9E%A0%0A%20%20%20%20%20%20ctx.strokeStyle%20%3D%20'%23FFFFFF'%3B%0A%20%20%20%20%20%20ctx.lineWidth%20%3D%202%3B%0A%20%20%20%20%20%20ctx.strokeRect(0.5%2C%200.5%2C%20this.cols%20*%20this.blockSize%20%2B%201%2C%20this.rows%20*%20this.blockSize%20%2B%201)%3B%0A%0A%20%20%20%20%20%20%2F%2F%20%E7%9B%A4%E9%9D%A2%0A%20%20%20%20%20%20for%20(let%20y%20%3D%200%3B%20y%20%3C%20this.rows%3B%20y%2B%2B)%20%7B%0A%20%20%20%20%20%20%20%20for%20(let%20x%20%3D%200%3B%20x%20%3C%20this.cols%3B%20x%2B%2B)%20%7B%0A%20%20%20%20%20%20%20%20%20%20const%20color%20%3D%20this.board%5By%5D%5Bx%5D%3B%0A%20%20%20%20%20%20%20%20%20%20if%20(color)%20%7B%0A%20%20%20%20%20%20%20%20%20%20%20%20this.drawBlock(x%2C%20y%2C%20color)%3B%0A%20%20%20%20%20%20%20%20%20%20%7D%0A%20%20%20%20%20%20%20%20%7D%0A%20%20%20%20%20%20%7D%0A%0A%20%20%20%20%20%20%2F%2F%20%E7%8F%BE%E5%9C%A8%E3%81%AE%E3%83%9F%E3%83%8E%0A%20%20%20%20%20%20if%20(this.current)%20%7B%0A%20%20%20%20%20%20%20%20const%20shape%20%3D%20this.current.shape%3B%0A%20%20%20%20%20%20%20%20for%20(let%20y%20%3D%200%3B%20y%20%3C%20shape.length%3B%20y%2B%2B)%20%7B%0A%20%20%20%20%20%20%20%20%20%20for%20(let%20x%20%3D%200%3B%20x%20%3C%20shape%5By%5D.length%3B%20x%2B%2B)%20%7B%0A%20%20%20%20%20%20%20%20%20%20%20%20if%20(!shape%5By%5D%5Bx%5D)%20continue%3B%0A%20%20%20%20%20%20%20%20%20%20%20%20const%20bx%20%3D%20this.currentX%20%2B%20x%3B%0A%20%20%20%20%20%20%20%20%20%20%20%20const%20by%20%3D%20this.currentY%20%2B%20y%3B%0A%20%20%20%20%20%20%20%20%20%20%20%20if%20(by%20%3E%3D%200)%20%7B%0A%20%20%20%20%20%20%20%20%20%20%20%20%20%20this.drawBlock(bx%2C%20by%2C%20this.current.color)%3B%0A%20%20%20%20%20%20%20%20%20%20%20%20%7D%0A%20%20%20%20%20%20%20%20%20%20%7D%0A%20%20%20%20%20%20%20%20%7D%0A%20%20%20%20%20%20%7D%0A%20%20%20%20%7D%0A%0A%20%20%20%20drawBlock(x%2C%20y%2C%20color)%20%7B%0A%20%20%20%20%20%20const%20ctx%20%3D%20this.ctx%3B%0A%20%20%20%20%20%20const%20s%20%3D%20this.blockSize%3B%0A%20%20%20%20%20%20const%20px%20%3D%20x%20*%20s%20%2B%201%3B%0A%20%20%20%20%20%20const%20py%20%3D%20y%20*%20s%20%2B%201%3B%0A%0A%20%20%20%20%20%20ctx.fillStyle%20%3D%20color%3B%0A%20%20%20%20%20%20ctx.fillRect(px%2C%20py%2C%20s%20-%202%2C%20s%20-%202)%3B%0A%0A%20%20%20%20%20%20ctx.strokeStyle%20%3D%20'%23222222'%3B%0A%20%20%20%20%20%20ctx.lineWidth%20%3D%201%3B%0A%20%20%20%20%20%20ctx.strokeRect(px%20%2B%200.5%2C%20py%20%2B%200.5%2C%20s%20-%203%2C%20s%20-%203)%3B%0A%20%20%20%20%7D%0A%0A%20%20%20%20drawGameOver()%20%7B%0A%20%20%20%20%20%20this.draw()%3B%0A%20%20%20%20%20%20const%20ctx%20%3D%20this.ctx%3B%0A%20%20%20%20%20%20ctx.fillStyle%20%3D%20'rgba(0%2C0%2C0%2C0.6)'%3B%0A%20%20%20%20%20%20ctx.fillRect(0%2C%200%2C%20this.canvas.width%2C%20this.canvas.height)%3B%0A%20%20%20%20%20%20ctx.fillStyle%20%3D%20'%23FFFFFF'%3B%0A%20%20%20%20%20%20ctx.font%20%3D%20'24px%20sans-serif'%3B%0A%20%20%20%20%20%20ctx.textAlign%20%3D%20'center'%3B%0A%20%20%20%20%20%20ctx.fillText('GAME%20OVER'%2C%20this.canvas.width%20%2F%202%2C%20this.canvas.height%20%2F%202)%3B%0A%20%20%20%20%7D%0A%20%20%7D%0A%0A%20%20Scratch.extensions.register(new%20TetrisExtension())%3B%0A%7D)(Scratch)%3B%0A%0A"]) {
+        vm.extensionManager.loadExtensionURL(extension);
+      }
+
+      vm.runtime.on('PROJECT_RUN_STOP', () => {
+        if (!vm.isPaused || !vm.isPaused()) {
+          window.close();
+        }
+      });
+
+    } catch (e) {
+      handleError(e);
+    }
+  </script>
+  
+  
+    <script>
+      const getProjectData = (function() {
+        const storage = scaffolding.storage;
+        storage.onprogress = (total, loaded) => {
+          setProgress(interpolate(0.2, 0.98, loaded / total));
+        };
+        
+        storage.addWebStore(
+          [
+            storage.AssetType.ImageVector,
+            storage.AssetType.ImageBitmap,
+            storage.AssetType.Sound,
+            storage.AssetType.Font
+          ].filter(i => i),
+          (asset) => new URL('./assets/' + asset.assetId + '.' + asset.dataFormat, location).href
+        );
+        return () => new Promise((resolve, reject) => {
+        const xhr = new XMLHttpRequest();
+        xhr.onload = () => {
+          resolve(xhr.response);
+        };
+        xhr.onerror = () => {
+          if (location.protocol === 'file:') {
+            reject(new Error('Zip environment must be used on a website, not on a local file. To fix this error, use the "Plain HTML" environment instead.'));
+          } else {
+            reject(new Error('Request to load project data failed.'));
+          }
+        };
+        xhr.onprogress = (e) => {
+          if (e.lengthComputable) {
+            setProgress(interpolate(0.1, 0.2, e.loaded / e.total));
+          }
+        };
+        xhr.responseType = 'arraybuffer';
+        xhr.open('GET', "./assets/project.json");
+        xhr.send();
+      });
+      })();
+    </script>
+  <script>
+    const run = async () => {
+      const projectData = await getProjectData();
+      await scaffolding.loadProject(projectData);
+      setProgress(1);
+      loadingScreen.hidden = true;
+      if (false) {
+        scaffolding.start();
+      } else {
+        launchScreen.hidden = false;
+        launchScreen.addEventListener('click', () => {
+          launchScreen.hidden = true;
+          scaffolding.start();
+        });
+        launchScreen.focus();
+      }
+    };
+    run().catch(handleError);
+  </script>
+</body>
+</html>
